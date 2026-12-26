@@ -2,13 +2,13 @@ import * as drive from "./drive.js";
 import { clientId } from "./config.js";
 import { find, fileOf, lines, preview, read, safeUrl, sameId, stillWaiting, withWaiting } from "./notes.js";
 
-const $ = id => document.getElementById(id), step = 100;
+const $ = id => document.getElementById(id), step = 100, checkEvery = 30_000;
 const saved = {   // on this phone only
   get: (key, otherwise) => JSON.parse(localStorage.getItem("aloka." + key) ?? "null") ?? otherwise,
   set: (key, value) => value === null ? localStorage.removeItem("aloka." + key) : localStorage.setItem("aloka." + key, JSON.stringify(value)),
 };
 let data = null, waiting = saved.get("waiting", []), place = saved.get("place", null), shown = step, busy = false, problem = "";
-let imageFolder = null, imageUrls = [];
+let imageFolder = null, imageUrls = [], checking = false, noteShown = "", foundCount = 0;
 
 // ─── The list ─────────────────────────────────────────────────────────────
 
@@ -45,10 +45,11 @@ function showList() {
     return card;
   }));
   $("more").hidden = found.length <= shown;
-  showStatus(found.length);
+  foundCount = found.length;
+  showStatus();
 }
 
-function showStatus(count) {
+function showStatus() {
   $("refresh").disabled = busy;
   $("refresh").textContent = data || drive.signedIn() ? "Refresh" : "Sign in";
   $("forget").hidden = !data && waiting.length === 0;
@@ -56,8 +57,8 @@ function showStatus(count) {
     : busy ? "Getting your notes…"
     : problem ? problem
     : !data ? "Sign in with the Google account that Aloka uses for its online backup."
-    : $("search").value.trim() ? (count === 1 ? "1 note" : `${count} notes`)
-    : `As Aloka saved them on ${moment(place.saved)}.`;
+    : $("search").value.trim() ? (foundCount === 1 ? "1 note" : `${foundCount} notes`)
+    : `As Aloka saved them on ${moment(place.saved)}.` + (drive.signedIn() ? "" : " Tap Refresh to see newer changes.");
 }
 
 // ─── Google Drive ─────────────────────────────────────────────────────────
@@ -95,8 +96,22 @@ async function refresh() {
   finally {
     busy = false;
     showList();
+    showNewText();
     if (!problem && waiting.some(w => !w.sent)) refresh();   // a note written meanwhile
   }
+}
+
+/** Without a tap: gets the notes when Aloka saved them again, for as long as the sign-in lasts. */
+async function check() {
+  if (document.hidden || busy || checking) return;
+  if (!clientId || !data || !drive.signedIn()) return showStatus();
+  checking = true;
+  try { if (await drive.savedAt(place.file) !== place.saved && !busy) refresh(); }
+  catch (error) {
+    // A lost connection is not worth a message here: the next check comes soon.
+    if (!drive.signedIn()) { problem = error.message; showStatus(); }
+  }
+  finally { checking = false; }
 }
 
 async function send(folder) {
@@ -111,6 +126,7 @@ async function send(folder) {
 
 function showNote(note) {
   const paper = $("paper");
+  noteShown = JSON.stringify(note);
   paper.replaceChildren();
   paint(paper, note.color);
   if (note.title) paper.append(make("h1", "", note.title));
@@ -121,6 +137,14 @@ function showNote(note) {
     paper.append(row);
   }
   paper.append(make("small", "", facts(note)));
+}
+
+/** Shows the open note again when it was changed, and leaves it alone otherwise, so the images do not load again. */
+function showNewText() {
+  if ($("note").hidden) return;
+  const note = all().find(n => sameId(n.id, location.hash.slice(6)));
+  if (!note) location.hash = "";   // deleted in Aloka
+  else if (JSON.stringify(note) !== noteShown) showNote(note);
 }
 
 function showPart(part) {
@@ -243,4 +267,7 @@ try {
 catch (error) { problem = error.message; }
 route();
 if (clientId && drive.signedIn()) refresh();
+setInterval(check, checkEvery);
+document.addEventListener("visibilitychange", check);
+addEventListener("online", check);
 navigator.serviceWorker?.register("sw.js").catch(() => { /* the page then only opens with a connection */ });

@@ -67,6 +67,7 @@ export async function list(query) {
 }
 
 export const about = async id => (await call(`/drive/v3/files/${id}?fields=id,name`)).json();
+export const savedAt = async id => (await (await call(`/drive/v3/files/${id}?fields=modifiedTime`)).json()).modifiedTime;
 export const download = id => call(`/drive/v3/files/${id}?alt=media`);
 
 /** The notes.json of every computer, the newest first. Folders that are backed up can hold a notes.json too. */
