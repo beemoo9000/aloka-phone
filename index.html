@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' https://accounts.google.com/gsi/style; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; img-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>Aloka notes</title>
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+<script src="https://accounts.google.com/gsi/client" async></script>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<main id="list">
+  <header>
+    <input id="search" type="search" placeholder="Search notes" aria-label="Search notes" autocomplete="off">
+    <button id="refresh" type="button">Refresh</button>
+  </header>
+  <select id="workspace" aria-label="Workspace" hidden></select>
+  <p id="status" role="status"></p>
+  <div id="cards"></div>
+  <button id="more" type="button" hidden>Show more</button>
+  <footer>
+    <label id="computers" hidden>Notes of <select id="computer"></select></label>
+    <button id="forget" type="button">Remove the notes from this phone</button>
+  </footer>
+  <a id="add" href="#new">New note</a>
+</main>
+<article id="note" hidden>
+  <nav><button class="back" type="button">Back</button></nav>
+  <div id="paper"></div>
+</article>
+<form id="new" hidden>
+  <nav><button class="back" type="button">Back</button><button id="save" type="submit">Save</button></nav>
+  <input id="title" placeholder="Title" aria-label="Title" autocomplete="off">
+  <textarea id="text" placeholder="Write a note" aria-label="Note"></textarea>
+</form>
+</body>
+</html>
